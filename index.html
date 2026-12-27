@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shop Daily Ledger</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--tx:#1b1f24;--mu:#6b7280;--bd:#e3e6ea;--pr:#0f766e;--prt:#fff;--ok:#15803d;--wn:#b45309;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111418;--card:#1b2026;--tx:#eceff3;--mu:#9aa3ae;--bd:#2b323a;--pr:#2dd4bf;--prt:#06201c;--ok:#4ade80;--wn:#fbbf24}}
+:root[data-theme="dark"]{--bg:#111418;--card:#1b2026;--tx:#eceff3;--mu:#9aa3ae;--bd:#2b323a;--pr:#2dd4bf;--prt:#06201c;--ok:#4ade80;--wn:#fbbf24}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.4}
+.wrap{max-width:680px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
+.nav{display:flex;gap:8px;align-items:center}
+.nav button{flex:0 0 44px;height:44px;font-size:20px}
+.dt{flex:1;text-align:center}
+.dt b{display:block;font-size:17px}.dt span{font-size:13px;color:var(--mu)}
+button,input{font:inherit;color:var(--tx)}
+button{background:var(--card);border:1px solid var(--bd);border-radius:10px;cursor:pointer}
+.row{display:flex;gap:8px;margin-top:10px}
+.row button{flex:1;padding:9px}
+input[type=text],input[type=password],input[type=date]{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);font-size:17px}
+input[type=date]{font-size:14px;padding:9px;margin-top:10px}
+.f{border-top:1px solid var(--bd);padding:12px 0 6px}
+.fh{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.fh span{font-weight:600}.fh b{font-size:20px;color:var(--pr)}
+.ad{display:flex;gap:8px}
+.ad button.p{flex:0 0 56px;background:var(--pr);color:var(--prt);border:0;font-size:26px;font-weight:700}
+.ad input:disabled,.ad button:disabled{opacity:.45}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.c{display:inline-flex;align-items:center;gap:4px;background:var(--bg);border:1px solid var(--bd);border-radius:999px;padding:2px 4px 2px 10px;font-size:14px}
+.c button{border:0;background:none;color:var(--mu);font-size:16px;padding:0 6px;line-height:1.4}
+.st{margin-top:10px;padding:10px;border-radius:10px;text-align:center;font-size:14px;border:1px solid var(--bd)}
+.st.cl{color:var(--ok)}.st.op{color:var(--wn)}
+.close{width:100%;margin-top:10px;padding:14px;background:var(--pr);color:var(--prt);border:0;font-size:17px;font-weight:600}
+.close.re{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+#msg{min-height:20px;text-align:center;margin-top:8px;font-size:13px;color:var(--mu)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;white-space:nowrap}
+th,td{padding:7px 8px;border-bottom:1px solid var(--bd);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mu);font-weight:600}
+tr.t td{font-weight:700;border-top:2px solid var(--bd)}
+tbody tr.d{cursor:pointer}
+.mh td{text-align:left;font-weight:700;background:var(--bg);color:var(--pr);padding-top:10px}
+.sub{font-size:12px;color:var(--mu);margin-top:8px}
+.hide{display:none!important}
+.auth input{margin-top:10px}
+.auth .row button{padding:12px;font-weight:600}
+.auth .row button.go{background:var(--pr);color:var(--prt);border:0}
+#am{min-height:20px;margin-top:10px;font-size:14px;color:var(--wn);text-align:center}
+.stm{border-top:1px solid var(--bd);margin-top:14px;padding-top:6px}
+.stm label{font-size:13px;color:var(--mu);display:block;margin:10px 0 4px}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <h1>📒 Shop Daily Ledger</h1>
+  <div class="card auth" id="auth">
+    <b>Sign in</b>
+    <div class="sub">Your ledger is saved online under your own account. Only you can see it.</div>
+    <input type="text" id="em" placeholder="Email" autocomplete="username" inputmode="email">
+    <input type="password" id="pw" placeholder="Password (min 6 characters)" autocomplete="current-password">
+    <div class="row"><button class="go" id="si">Sign in</button><button id="su">Create account</button></div>
+    <div id="am"></div>
+  </div>
+  <div id="app" class="hide">
+  <div class="row" style="align-items:center;margin:0 0 10px"><span id="who" class="sub" style="flex:2;margin:0"></span><button id="so">Sign out</button></div>
+  <div class="card">
+    <div class="nav">
+      <button id="prev" aria-label="Previous day">‹</button>
+      <div class="dt"><b id="dl"></b><span id="dw"></span></div>
+      <button id="next" aria-label="Next day">›</button>
+    </div>
+    <div class="row"><button id="today">Today</button></div>
+    <input type="date" id="pick" aria-label="Pick date">
+    <div id="grid"></div>
+    <div id="st" class="st"></div>
+    <button class="close" id="close"></button>
+    <div id="msg"></div>
+  </div>
+  <div class="card">
+    <b id="mt"></b>
+    <div class="tw"><table id="tb"></table></div>
+    <div class="sub">Tap any row to open that day.</div>
+    <div class="stm">
+      <label for="shop">Shop name (printed on the statement)</label>
+      <input type="text" id="shop" placeholder="Your shop name">
+      <button class="close" id="pdf">Download statement (PDF)</button>
+      <div id="pmsg" class="sub">Includes all closed days, up to the last closed day.</div>
+      <div class="row"><button id="bk">Backup (download file)</button><button id="rs">Restore from file</button></div>
+      <input type="file" id="rsf" accept=".json" class="hide">
+    </div>
+  </div>
+  </div>
+</div>
+<script>
+const F=[["sell","Sell"],["in","In"],["out","Out"],["flexi","Flexi"],["imp","Import"],["send","Send-Spend"]];
+let days={},cur=iso(new Date());
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function pd(s){const p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2])}
+function bn(n){return Number(n||0).toLocaleString("en-US",{maximumFractionDigits:2})}
+function num(s){const m="০১২৩৪৫৬৭৮৯";s=String(s||"").replace(/[০-৯]/g,c=>m.indexOf(c)).replace(/[^0-9.\-]/g,"");const v=parseFloat(s);return isNaN(v)?0:v}
+function norm(r){r=r||{};const o={closed:!!r.closed};F.forEach(f=>{const v=r[f[0]];o[f[0]]=Array.isArray(v)?v.map(Number):(v?[Number(v)]:[])});return o}
+function tot(r,k){return (r[k]||[]).reduce((a,b)=>a+b,0)}
+const $=id=>document.getElementById(id);
+function day(){if(!days[cur])days[cur]=norm();return days[cur]}
+function cache(){try{localStorage.setItem(LS,JSON.stringify(days))}catch(e){}}
+const SB_URL="https://bkbfhqdaoecmkbuxkaqv.supabase.co",SB_KEY="sb_publishable_Q1pMfBjfD0kpSXljBj5EtQ_166bRU8I";
+let sb=null,uid=null;
+async function persist(){
+  if(!sb||!uid)return;
+  const k=cur;$("msg").textContent="Saving...";
+  const {error}=await sb.from("ledger_days").upsert({user_id:uid,day:k,data:days[k]},{onConflict:"user_id,day"});
+  $("msg").textContent=error?"⚠ Not saved online: "+error.message:"Saved online ✓";
+}
+async function saveShop(){
+  if(!sb||!uid)return;
+  const {error}=await sb.from("ledger_settings").upsert({user_id:uid,shop_name:shop},{onConflict:"user_id"});
+  if(error)$("pmsg").textContent="Could not save shop name: "+error.message;
+}
+async function loadAll(){
+  const all=[];
+  for(let from=0;;from+=1000){
+    const r=await sb.from("ledger_days").select("day,data").order("day").range(from,from+999);
+    if(r.error){$("msg").textContent="⚠ Could not load: "+r.error.message;return}
+    all.push(...r.data);if(r.data.length<1000)break;
+  }
+  days={};all.forEach(r=>{days[String(r.day).slice(0,10)]=norm(r.data)});
+  const s=await sb.from("ledger_settings").select("shop_name").maybeSingle();
+  shop=(s.data&&s.data.shop_name)||"";$("shop").value=shop;
+  render();
+}
+async function enter(user){uid=user.id;$("who").textContent=user.email;$("auth").classList.add("hide");$("app").classList.remove("hide");await loadAll()}
+function leave(){uid=null;days={};shop="";$("app").classList.add("hide");$("auth").classList.remove("hide")}
+function render(){
+  const keep={};F.forEach(f=>{const e=$("f_"+f[0]);if(e)keep[f[0]]=e.value});
+  const d=pd(cur),r=days[cur]||norm(),cl=r.closed;
+  $("dl").textContent=d.toLocaleDateString("en-GB",{day:"numeric",month:"long",year:"numeric"});
+  $("dw").textContent=d.toLocaleDateString("en-GB",{weekday:"long"})+(cur===iso(new Date())?" · Today":"");
+  $("pick").value=cur;
+  $("grid").innerHTML=F.map(f=>{const k=f[0];
+    return `<div class="f"><div class="fh"><span>${f[1]}</span><b>${bn(tot(r,k))}</b></div>
+    <div class="ad"><input type="text" inputmode="decimal" id="f_${k}" placeholder="Amount" ${cl?"disabled":""}><button class="p" data-add="${k}" ${cl?"disabled":""} aria-label="Add ${f[1]}">+</button></div>
+    <div class="chips">${r[k].map((v,i)=>`<span class="c">${bn(v)}${cl?"":`<button data-k="${k}" data-i="${i}" aria-label="Remove">×</button>`}</span>`).join("")}</div></div>`}).join("");
+  F.forEach(f=>{if(keep[f[0]]!=null&&$("f_"+f[0]))$("f_"+f[0]).value=keep[f[0]]});
+  $("st").className="st "+(cl?"cl":"op");
+  $("st").textContent=cl?"🔒 Day closed — totals are saved":"Day open — add entries with +, then close at day end";
+  $("close").className="close"+(cl?" re":"");
+  $("close").textContent=cl?"Reopen day":"Close day";
+  month();
+}
+function month(){
+  $("mt").textContent="All saved days";
+  const head="<thead><tr><th>Date</th>"+F.map(f=>"<th>"+f[1]+"</th>").join("")+"</tr></thead>";
+  const ks=Object.keys(days).filter(k=>F.some(f=>days[k][f[0]].length)).sort().reverse();
+  if(!ks.length){$("tb").innerHTML=head+`<tbody><tr><td colspan="7" style="text-align:center;color:var(--mu)">Nothing saved yet</td></tr></tbody>`;return}
+  const gs={};ks.forEach(k=>{const m=k.slice(0,7);(gs[m]=gs[m]||[]).push(k)});
+  let h=head;
+  Object.keys(gs).sort().reverse().forEach(ym=>{
+    const t={};F.forEach(f=>t[f[0]]=0);
+    h+=`<tbody><tr class="mh"><td colspan="7">${pd(ym+"-01").toLocaleDateString("en-GB",{month:"long",year:"numeric"})}</td></tr>`;
+    gs[ym].forEach(k=>{h+=`<tr class="d" data-k="${k}"${k===cur?' style="background:var(--bg)"':""}><td>${days[k].closed?"🔒 ":""}${pd(k).toLocaleDateString("en-GB",{day:"numeric",month:"short"})}</td>`+F.map(f=>{const v=tot(days[k],f[0]);t[f[0]]+=v;return "<td>"+bn(v)+"</td>"}).join("")+"</tr>"});
+    h+='<tr class="t"><td>Month total</td>'+F.map(f=>"<td>"+bn(t[f[0]])+"</td>").join("")+"</tr></tbody>";
+  });
+  $("tb").innerHTML=h;
+}
+function go(k){cur=k;$("msg").textContent="";render()}
+function shift(n){const d=pd(cur);d.setDate(d.getDate()+n);go(iso(d))}
+function add(k){
+  const e=$("f_"+k),v=num(e.value);
+  if(!v){e.focus();return}
+  day()[k].push(v);e.value="";render();$("f_"+k).focus();persist();
+}
+$("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
+$("today").onclick=()=>go(iso(new Date()));
+$("pick").onchange=e=>{if(e.target.value)go(e.target.value)};
+$("tb").onclick=e=>{const tr=e.target.closest("tr.d");if(tr){go(tr.dataset.k);window.scrollTo({top:0,behavior:"smooth"})}};
+$("grid").onclick=e=>{
+  const a=e.target.closest("[data-add]");if(a){add(a.dataset.add);return}
+  const x=e.target.closest("[data-i]");if(x){day()[x.dataset.k].splice(+x.dataset.i,1);render();persist()}
+};
+$("grid").onkeydown=e=>{if(e.key==="Enter"&&e.target.id&&e.target.id.startsWith("f_")){e.preventDefault();add(e.target.id.slice(2))}};
+$("close").onclick=()=>{const r=day();r.closed=!r.closed;render();persist()};
+let shop="";
+$("shop").oninput=()=>{shop=$("shop").value};
+$("shop").onchange=saveShop;
+function fd(k){return pd(k).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}
+function nameImg(t){const c=document.createElement("canvas"),x=c.getContext("2d"),s=3,fs=22,ft="bold "+fs*s+"px system-ui,'Noto Sans Bengali',sans-serif";x.font=ft;c.width=Math.ceil(x.measureText(t).width)+6;c.height=Math.ceil(fs*s*1.5);x.font=ft;x.fillStyle="#000";x.textBaseline="middle";x.fillText(t,3,c.height/2);return{url:c.toDataURL("image/png"),w:c.width/s,h:c.height/s}}
+$("pdf").onclick=()=>{
+  const pm=$("pmsg"),ks=Object.keys(days).filter(k=>days[k].closed).sort();
+  if(!ks.length){pm.textContent="No closed days yet. Close a day first.";return}
+  if(!window.jspdf){pm.textContent="PDF tool could not load. Check your internet and reload.";return}
+  try{
+    const doc=new window.jspdf.jsPDF({unit:"pt",format:"a4"});
+    let y=40;const nm=(shop||"").trim();
+    if(nm){const im=nameImg(nm),sc=Math.min(1,515/im.w);doc.addImage(im.url,"PNG",40,y,im.w*sc,im.h*sc);y+=im.h*sc+8}
+    doc.setFont("helvetica","bold");doc.setFontSize(13);doc.text("Statement of Daily Accounts",40,y+10);
+    doc.setFont("helvetica","normal");doc.setFontSize(10);
+    doc.text("Period: "+fd(ks[0])+" to "+fd(ks[ks.length-1])+"  ("+ks.length+" closed days)",40,y+28);
+    doc.text("Generated: "+fd(iso(new Date())),40,y+42);
+    const body=[],sub=new Set(),g={};F.forEach(f=>g[f[0]]=0);
+    let ym=null,mt=null;
+    const flush=()=>{if(mt){sub.add(body.length);body.push(["Month total"].concat(F.map(f=>bn(mt[f[0]]))))}};
+    ks.forEach(k=>{
+      if(k.slice(0,7)!==ym){flush();ym=k.slice(0,7);mt={};F.forEach(f=>mt[f[0]]=0)}
+      body.push([fd(k)].concat(F.map(f=>{const v=tot(days[k],f[0]);mt[f[0]]+=v;g[f[0]]+=v;return bn(v)})));
+    });
+    flush();
+    doc.autoTable({startY:y+54,head:[["Date"].concat(F.map(f=>f[1]))],body,foot:[["Grand total"].concat(F.map(f=>bn(g[f[0]])))],showFoot:"lastPage",theme:"grid",styles:{fontSize:9,halign:"right",cellPadding:4},columnStyles:{0:{halign:"left"}},headStyles:{fillColor:[15,118,110],halign:"right"},footStyles:{fillColor:[15,118,110],halign:"right"},didParseCell:d=>{if(d.section==="body"&&sub.has(d.row.index)){d.cell.styles.fontStyle="bold";d.cell.styles.fillColor=[238,243,242]}}});
+    doc.save("statement-"+ks[0]+"_to_"+ks[ks.length-1]+".pdf");
+    pm.textContent="Statement ready ✓";
+  }catch(e){pm.textContent=e&&e.code==="declined"?"Cancelled.":"Could not save the PDF: "+((e&&e.message)||"error")}
+};
+$("si").onclick=async()=>{
+  const r=await sb.auth.signInWithPassword({email:$("em").value.trim(),password:$("pw").value});
+  if(r.error){$("am").textContent=r.error.message;return}
+  $("am").textContent="";enter(r.data.user);
+};
+$("su").onclick=async()=>{
+  const r=await sb.auth.signUp({email:$("em").value.trim(),password:$("pw").value});
+  if(r.error){$("am").textContent=r.error.message;return}
+  if(r.data.session){$("am").textContent="";enter(r.data.user)}
+  else $("am").textContent="Account created. Check your email to confirm, then press Sign in.";
+};
+$("so").onclick=async()=>{await sb.auth.signOut();leave()};
+$("bk").onclick=()=>{
+  const b=new Blob([JSON.stringify({shop,days},null,1)],{type:"application/json"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="ledger-backup-"+iso(new Date())+".json";
+  document.body.appendChild(a);a.click();a.remove();
+};
+$("rs").onclick=()=>$("rsf").click();
+$("rsf").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{
+    const j=JSON.parse(await f.text());
+    const rows=Object.keys(j.days||{}).map(k=>({user_id:uid,day:k,data:norm(j.days[k])}));
+    if(rows.length){const {error}=await sb.from("ledger_days").upsert(rows,{onConflict:"user_id,day"});if(error)throw error}
+    if(j.shop&&!shop){shop=j.shop;await saveShop()}
+    await loadAll();$("pmsg").textContent="Restored "+rows.length+" days ✓";
+  }catch(err){$("pmsg").textContent="Restore failed: "+(err.message||err)}
+  e.target.value="";
+};
+(async()=>{
+  if(SB_URL.startsWith("PASTE")||!window.supabase){$("am").textContent="Setup needed: put your Supabase URL and key at the top of the script.";return}
+  sb=window.supabase.createClient(SB_URL,SB_KEY);
+  const {data}=await sb.auth.getSession();
+  if(data.session)enter(data.session.user);
+})();
+</script>
+</body>
+</html>
